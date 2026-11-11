@@ -82,3 +82,7 @@ Status: **adopted — owner decision, 2026-10-22** (recorded on both sides; Sote
   Soteria also gained QR codes for its built-in 2FA (scan to set up, show to move to a phone).
 - Later: the Soteria site is set up on Vercel (project `soteria-vault`, domain vault.theconstellationnetwork.com) with
   support@theconstellationnetwork.com as its security and privacy contact. Nothing about it changes Recognition.
+- Later: Soteria now always needs **two-step unlock** in the app: the passphrase and Windows Hello or a security key
+  (Windows sign-in alone and the PIN no longer open it). Until a person turns it on after their first unlock, the
+  bridge answers as if Soteria were locked, so Recognition simply asks them to unlock, as today. The bridge, its
+  protocol and the per-fill approval are unchanged. The extension and web vault gained "Erase everything".
