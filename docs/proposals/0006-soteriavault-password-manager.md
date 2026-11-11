@@ -75,3 +75,8 @@ Status: **adopted — owner decision, 2026-10-22** (recorded on both sides; Sote
   (Settings -> Ways to unlock), and its extension (1.6.0) with passkeys. The ports are now smaller, with Rust and
   TypeScript as the main line and Go, Java and Python kept as source-only backups. Recognition is unaffected: it
   only ever talks to an unlocked SoteriaVault through the bridge, with the same per-fill approval.
+- Later: SoteriaVault's public name is now **Soteria** (app, installer, extension 1.7.1, and the site
+  vault.theconstellationnetwork.com with a web vault). Code, exe names, the install folder and the
+  `Uninstall\SoteriaVault` key are unchanged, so Recognition still finds and starts the installed app the same way.
+  Recognition's own buttons still say "SoteriaVault"; renaming them is a Recognition change for later.
+  Soteria also gained QR codes for its built-in 2FA (scan to set up, show to move to a phone).
