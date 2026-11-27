@@ -60,6 +60,8 @@
     <Compile Include="..\browser\NetPrivacyRules.cs" Link="NetPrivacyRules.cs" />
     <Compile Include="..\browser\SleepRules.cs" Link="SleepRules.cs" />
     <Compile Include="..\browser\AccessibilityRules.cs" Link="AccessibilityRules.cs" />
+    <Compile Include="..\browser\PasteGuardRules.cs" Link="PasteGuardRules.cs" />
+    <Compile Include="..\browser\SoundRules.cs" Link="SoundRules.cs" />
     <Compile Include="..\browser\SoteriaDiscover.cs" Link="SoteriaDiscover.cs" />
     <Compile Include="..\browser\LaunchArgs.cs" Link="LaunchArgs.cs" />
     <Compile Include="..\browser\QrCode.cs" Link="QrCode.cs" />

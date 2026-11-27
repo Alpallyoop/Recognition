@@ -131,6 +131,7 @@ document.addEventListener('keydown',function(e){
             public string? ShieldScriptId;  // document-created script of the fingerprint shield
             public string? MediaScriptId;   // document-created script of the video/audio enhancements
             public string? AccessScriptId;  // document-created script of the accessibility stylesheet
+            public string? PasteScriptId;   // document-created script of the Paste Protect clipboard guard
             public string TopNavUrl = "";   // top-level document currently being loaded (http/https only)
             public readonly Dictionary<string, int> Fp = new();   // fingerprint-shield interventions on the current page
         }
@@ -496,6 +497,8 @@ document.addEventListener('keydown',function(e){
             await RegisterShieldAsync(tab);
             await RegisterMediaAsync(tab);
             await RegisterAccessAsync(tab);
+            await RegisterPasteGuardAsync(tab);
+            ApplyInitialMute(tab);
             await RegisterPasskeyGuardAsync(tab);
             await ApplyAppearanceAsync(tab);
 
@@ -1797,6 +1800,8 @@ else{location.href='https://duckduckgo.com/?q='+encodeURIComponent(v);}});
             sb.Append(NetPrivacySettingsHtml());
             sb.Append(SleepSettingsHtml());
             sb.Append(AccessSettingsHtml());
+            sb.Append(PasteGuardSettingsHtml());
+            sb.Append(SoundSettingsHtml());
 
             sb.Append("<h1 style='font-size:16px'>Site permissions &amp; policy</h1>");
             var curOrigin = (Active != null && !Active.IsInternal) ? TryHost(Active.CurrentUrl) : "";
@@ -2063,6 +2068,8 @@ else{location.href='https://duckduckgo.com/?q='+encodeURIComponent(v);}});
             else if (msg.StartsWith("netpriv-") && tab.Internal == "settings") HandleNetPrivacyMessage(tab, msg);
             else if (msg.StartsWith("sleep-") && tab.Internal == "settings") HandleSleepMessage(tab, msg);
             else if (msg.StartsWith("a11y-") && tab.Internal == "settings") HandleAccessMessage(tab, msg);
+            else if (msg.StartsWith("pasteguard-") && tab.Internal == "settings") HandlePasteGuardMessage(tab, msg);
+            else if (msg.StartsWith("sound-") && tab.Internal == "settings") HandleSoundMessage(tab, msg);
             else if (msg.StartsWith("exp-") && tab.Internal == "export") HandleExportMessage(msg);
             else if (msg.StartsWith("exit-") && tab.Internal == "vpn") HandleVpnMessage(msg);
             else if ((msg.StartsWith("home-set:") || msg.StartsWith("bg-")) && (tab.Internal == "settings" || tab.Internal == "customize")) HandleStartPageMessage(tab, msg);

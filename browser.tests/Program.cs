@@ -611,6 +611,26 @@ Console.WriteLine("=== Setup snapshot (executed C#) ===");
     Check(MediaRules.ContentScript(new MediaSettings(false, 0, false, false, false, false, true, 5, false, 100)).Length > 0, "media: skip-button alone still injects the script");
 }
 
+// ---- paste protect, proposal 0013 Phase B3 -------------------------------------------------------------------------------
+{
+    Check(PasteGuardRules.IsHijack("rm -rf nothing", "rm -rf /") && !PasteGuardRules.IsHijack("hello", "hello") && !PasteGuardRules.IsHijack("", "anything"), "paste: a selection swapped for different text is a hijack; matching text or no selection is not");
+    Check(PasteGuardRules.ContentScript(false) == "" && PasteGuardRules.ContentScript(true).Contains("__recPasteGuard") && PasteGuardRules.ContentScript(true).Contains("addEventListener('copy'"), "paste: the guard injects a copy listener only when on");
+    using (var doc = System.Text.Json.JsonDocument.Parse("{" + PasteGuardRules.SettingsJson(true).TrimEnd(',') + "}"))
+        Check(PasteGuardRules.Parse(doc.RootElement) && !PasteGuardRules.Parse(System.Text.Json.JsonDocument.Parse("{}").RootElement), "paste: setting round-trips and defaults off");
+}
+
+// ---- sound options, proposal 0013 Phase B1/B3 ----------------------------------------------------------------------------
+{
+    var hosts = SoundRules.AddHost(SoundRules.AddHost(Array.Empty<string>(), "https://news.example.com/x"), "ADS.example.org");
+    Check(hosts.Count == 2 && hosts.Contains("news.example.com") && hosts.Contains("ads.example.org"), "sound: hosts are cleaned, lower-cased and de-duplicated on add");
+    Check(SoundRules.InitialMuted("https://news.example.com/live", false, hosts) && SoundRules.InitialMuted("https://sub.news.example.com/x", false, hosts) && !SoundRules.InitialMuted("https://other.test/x", false, hosts), "sound: a listed host (and its subdomains) starts muted; others do not");
+    Check(SoundRules.InitialMuted("https://anything.test/x", true, Array.Empty<string>()), "sound: 'mute new tabs' mutes everything");
+    var after = SoundRules.RemoveHost(hosts, "news.example.com");
+    Check(after.Count == 1 && !after.Contains("news.example.com"), "sound: a host can be removed");
+    using (var doc = System.Text.Json.JsonDocument.Parse("{" + SoundRules.SettingsJson(new SoundSettings(true, hosts)).TrimEnd(',') + "}"))
+    { var rt = SoundRules.Parse(doc.RootElement); Check(rt.MuteNewTabs && rt.MuteHosts.Count == 2, "sound: settings round-trip through browser_settings.json"); }
+}
+
 // ---- accessibility, proposal 0013 Phase B2 -------------------------------------------------------------------------------
 {
     var ad = AccessSettings.Default;
