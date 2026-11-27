@@ -130,6 +130,7 @@ document.addEventListener('keydown',function(e){
             public string? PasskeyScriptId; // document-created script of the passkey guard
             public string? ShieldScriptId;  // document-created script of the fingerprint shield
             public string? MediaScriptId;   // document-created script of the video/audio enhancements
+            public string? AccessScriptId;  // document-created script of the accessibility stylesheet
             public string TopNavUrl = "";   // top-level document currently being loaded (http/https only)
             public readonly Dictionary<string, int> Fp = new();   // fingerprint-shield interventions on the current page
         }
@@ -494,6 +495,7 @@ document.addEventListener('keydown',function(e){
             try { await web.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(CloseRules.PageScript); } catch { }   // notes pages with unsaved typing, for the close question
             await RegisterShieldAsync(tab);
             await RegisterMediaAsync(tab);
+            await RegisterAccessAsync(tab);
             await RegisterPasskeyGuardAsync(tab);
             await ApplyAppearanceAsync(tab);
 
@@ -1794,6 +1796,7 @@ else{location.href='https://duckduckgo.com/?q='+encodeURIComponent(v);}});
             sb.Append(MediaSettingsHtml());
             sb.Append(NetPrivacySettingsHtml());
             sb.Append(SleepSettingsHtml());
+            sb.Append(AccessSettingsHtml());
 
             sb.Append("<h1 style='font-size:16px'>Site permissions &amp; policy</h1>");
             var curOrigin = (Active != null && !Active.IsInternal) ? TryHost(Active.CurrentUrl) : "";
@@ -2059,6 +2062,7 @@ else{location.href='https://duckduckgo.com/?q='+encodeURIComponent(v);}});
             else if (msg.StartsWith("media-") && tab.Internal == "settings") HandleMediaMessage(tab, msg);
             else if (msg.StartsWith("netpriv-") && tab.Internal == "settings") HandleNetPrivacyMessage(tab, msg);
             else if (msg.StartsWith("sleep-") && tab.Internal == "settings") HandleSleepMessage(tab, msg);
+            else if (msg.StartsWith("a11y-") && tab.Internal == "settings") HandleAccessMessage(tab, msg);
             else if (msg.StartsWith("exp-") && tab.Internal == "export") HandleExportMessage(msg);
             else if (msg.StartsWith("exit-") && tab.Internal == "vpn") HandleVpnMessage(msg);
             else if ((msg.StartsWith("home-set:") || msg.StartsWith("bg-")) && (tab.Internal == "settings" || tab.Internal == "customize")) HandleStartPageMessage(tab, msg);

@@ -171,9 +171,10 @@ namespace Recognition.Browser
             LoadMediaSettings(r);
             LoadNetPrivacySettings(r);
             LoadSleepSettings(r);
+            LoadAccessSettings(r);
         }
 
         private string ExtraSettingsJson() =>
-            J("close_ask") + ":" + J(_closeAsk) + "," + J("next_start") + ":" + J(_nextStart) + "," + SiteBlockSettingsJson() + AgentSettingsJson() + AutofillSettingsJson() + WeatherSettingsJson() + ThemeExtraSettingsJson() + MediaSettingsJson() + NetPrivacySettingsJson() + SleepSettingsJson();
+            J("close_ask") + ":" + J(_closeAsk) + "," + J("next_start") + ":" + J(_nextStart) + "," + SiteBlockSettingsJson() + AgentSettingsJson() + AutofillSettingsJson() + WeatherSettingsJson() + ThemeExtraSettingsJson() + MediaSettingsJson() + NetPrivacySettingsJson() + SleepSettingsJson() + AccessSettingsJson();
     }
 }

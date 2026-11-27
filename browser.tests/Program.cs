@@ -611,6 +611,20 @@ Console.WriteLine("=== Setup snapshot (executed C#) ===");
     Check(MediaRules.ContentScript(new MediaSettings(false, 0, false, false, false, false, true, 5, false, 100)).Length > 0, "media: skip-button alone still injects the script");
 }
 
+// ---- accessibility, proposal 0013 Phase B2 -------------------------------------------------------------------------------
+{
+    var ad = AccessSettings.Default;
+    using (var doc = System.Text.Json.JsonDocument.Parse("{" + AccessibilityRules.SettingsJson(ad).TrimEnd(',') + "}"))
+        Check(AccessibilityRules.Parse(doc.RootElement) == AccessibilityRules.Normalize(ad), "a11y: default settings round-trip");
+    Check(AccessibilityRules.ZoomFactor(ad) == 1.0 && AccessibilityRules.Css(ad) == "" && AccessibilityRules.ContentScript(ad) == "", "a11y: defaults are 100% zoom and inject no CSS");
+    Check(AccessibilityRules.ZoomFactor(new AccessSettings(150, false, false, false, false)) == 1.5 && AccessibilityRules.Normalize(new AccessSettings(9999, false, false, false, false)).ZoomPct == 250 && AccessibilityRules.Normalize(new AccessSettings(1, false, false, false, false)).ZoomPct == 50, "a11y: zoom maps to a factor and clamps to 50..250");
+    var full = new AccessSettings(120, true, true, true, true);
+    var a11css = AccessibilityRules.Css(full);
+    Check(a11css.Contains("animation-duration") && a11css.Contains("contrast(") && a11css.Contains("text-decoration:underline") && a11css.Contains(":focus-visible"), "a11y: each style toggle contributes its CSS");
+    var a11scr = AccessibilityRules.ContentScript(full);
+    Check(a11scr.Contains("__recA11y") && a11scr.Contains("rec-a11y") && a11scr.Contains("DOMContentLoaded"), "a11y: the injector is guarded, idempotent and waits for the document");
+}
+
 // ---- tab-sleep tuning / battery saver, proposal 0013 Phase B2 -------------------------------------------------------------
 {
     var sd = SleepSettings.Default;
