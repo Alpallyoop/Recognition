@@ -128,6 +128,7 @@ document.addEventListener('keydown',function(e){
             public string? StyleScriptId;   // document-created script that applies the user's appearance CSS
             public string? PasskeyScriptId; // document-created script of the passkey guard
             public string? ShieldScriptId;  // document-created script of the fingerprint shield
+            public string? MediaScriptId;   // document-created script of the video/audio enhancements
             public string TopNavUrl = "";   // top-level document currently being loaded (http/https only)
             public readonly Dictionary<string, int> Fp = new();   // fingerprint-shield interventions on the current page
         }
@@ -489,6 +490,7 @@ document.addEventListener('keydown',function(e){
             try { await web.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(PwCaptureScript); } catch { }
             try { await web.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(CloseRules.PageScript); } catch { }   // notes pages with unsaved typing, for the close question
             await RegisterShieldAsync(tab);
+            await RegisterMediaAsync(tab);
             await RegisterPasskeyGuardAsync(tab);
             await ApplyAppearanceAsync(tab);
 
@@ -1784,6 +1786,7 @@ else{location.href='https://duckduckgo.com/?q='+encodeURIComponent(v);}});
                       "<a class='btn ghost' onclick=\"send('home-set:recognition%3Astart')\">Use start page</a></div></div></div>");
             sb.Append("<div class='muted' style='margin:2px 0 10px'>How links open (new tab on click, scripted pop-ups blocked, link schemes) is under <a class='t' href='recognition:shield'>Shield</a>; making Recognition your default browser is under Web engine above.</div>");
             sb.Append(BlockedSitesHtml());
+            sb.Append(MediaSettingsHtml());
 
             sb.Append("<h1 style='font-size:16px'>Site permissions &amp; policy</h1>");
             var curOrigin = (Active != null && !Active.IsInternal) ? TryHost(Active.CurrentUrl) : "";
@@ -2046,6 +2049,7 @@ else{location.href='https://duckduckgo.com/?q='+encodeURIComponent(v);}});
             else if (msg.StartsWith("sv-") && tab.Internal == "soteria") HandleSoteriaMessage(msg);
             else if (msg.StartsWith("asst-") && tab.Internal == "assistant") HandleAssistantMessage(tab, msg);
             else if (msg.StartsWith("block-") && (tab.Internal == "settings" || tab.Internal == "blocked")) HandleSiteBlockMessage(tab, msg);
+            else if (msg.StartsWith("media-") && tab.Internal == "settings") HandleMediaMessage(tab, msg);
             else if (msg.StartsWith("exp-") && tab.Internal == "export") HandleExportMessage(msg);
             else if (msg.StartsWith("exit-") && tab.Internal == "vpn") HandleVpnMessage(msg);
             else if ((msg.StartsWith("home-set:") || msg.StartsWith("bg-")) && (tab.Internal == "settings" || tab.Internal == "customize")) HandleStartPageMessage(tab, msg);

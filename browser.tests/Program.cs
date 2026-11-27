@@ -586,6 +586,31 @@ Console.WriteLine("=== Setup snapshot (executed C#) ===");
         Check(d.RootElement.TryGetProperty("error", out _), "cdp server: passthrough unavailable is a clean error");
 }
 
+// ---- media (video/audio) enhancements, proposal 0013 Phase B1 -------------------------------------------------------------
+{
+    // defaults round-trip through the settings fragment unchanged
+    var def = MediaSettings.Default;
+    using (var d = System.Text.Json.JsonDocument.Parse("{" + MediaRules.SettingsJson(def).TrimEnd(',') + "}"))
+        Check(MediaRules.Parse(d.RootElement) == MediaRules.Normalize(def), "media: default settings round-trip through browser_settings.json");
+
+    // out-of-range values are clamped on normalize (a hand-edited file can't deafen or over-sharpen)
+    var wild = new MediaSettings(true, 999, true, true, true, true, true, 999, true, 99999);
+    var norm = MediaRules.Normalize(wild);
+    Check(norm.Sharpen == 100 && norm.SkipSeconds == 60 && norm.VolumeMax == 500, "media: over-range sharpen/skip/volume are clamped to the safe max");
+    var low = MediaRules.Normalize(new MediaSettings(true, -5, true, false, false, false, true, 0, true, 10));
+    Check(low.Sharpen == 0 && low.SkipSeconds == 1 && low.VolumeMax == 100, "media: under-range values are clamped to the safe min (volume never below 100%)");
+    Check(MediaRules.VolumeWarn(101) && !MediaRules.VolumeWarn(100), "media: a boost above 100% warns, 100% does not");
+
+    // nothing injected when every feature is off; the content script carries the live config when on
+    Check(!MediaSettings.Default.AnyOn && MediaRules.ContentScript(MediaSettings.Default) == "", "media: all-off injects no script at all");
+    var on = MediaRules.Normalize(new MediaSettings(true, 150, true, true, true, true, true, 10, true, 1000));
+    var mjs = MediaRules.ContentScript(on);
+    Check(on.AnyOn && mjs.Length > 0 && mjs.Contains("\"sharpen\":100") && mjs.Contains("\"volMax\":500") && mjs.Contains("\"skipSec\":10"), "media: the injected script embeds the clamped live config");
+    Check(mjs.Contains("requestPictureInPicture") && mjs.Contains("createMediaElementSource") && mjs.Contains("feConvolveMatrix") && mjs.Contains("visibilitychange"), "media: the script implements pop-out, volume boost, sharpen and auto-pop-out");
+    // a single feature on is enough to inject; an unrelated-only flag still injects just its piece
+    Check(MediaRules.ContentScript(new MediaSettings(false, 0, false, false, false, false, true, 5, false, 100)).Length > 0, "media: skip-button alone still injects the script");
+}
+
 // ---- native-messaging framing (proposal 0012, Phase 4) --------------------------------------------------------------------
 {
     using var ms = new System.IO.MemoryStream();
