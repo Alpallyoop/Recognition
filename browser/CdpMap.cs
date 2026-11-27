@@ -17,14 +17,20 @@ namespace Recognition.Browser
         // Read-only structure methods that are forwarded verbatim to WebView2's REAL CDP engine (so a client gets a faithful DOM /
         // layout / accessibility / computed-style answer), after an origin grant is checked — exactly the read scope the agent already
         // has via get-text and screenshot. Nothing here returns a resource body, a cookie, storage, or network traffic.
+        //
+        // Deliberately NOT here (audit 2026-11-27): DOM.resolveNode and Runtime.getProperties. Those two bridge a DOM node to a live JS
+        // RemoteObject and then walk its properties — which can read an element's live `.value` (e.g. a password being typed). That is a
+        // script-equivalent read, and running script is Runtime.evaluate (a Mapped RunScript that asks on EVERY call, in every mode). A
+        // passthrough grant must not become a back door to script-level reads without that per-call confirm, so both are Refused; the
+        // structure/layout/style/a11y/snapshot methods below give a faithful read without handing out JS object handles.
         private static readonly HashSet<string> ReadPassthrough = new(StringComparer.Ordinal)
         {
             "DOM.getDocument", "DOM.describeNode", "DOM.getOuterHTML", "DOM.querySelector", "DOM.querySelectorAll",
-            "DOM.getBoxModel", "DOM.getContentQuads", "DOM.getAttributes", "DOM.resolveNode", "DOM.getNodeForLocation",
+            "DOM.getBoxModel", "DOM.getContentQuads", "DOM.getAttributes", "DOM.getNodeForLocation",
             "CSS.getComputedStyleForNode", "CSS.getMatchedStylesForNode", "CSS.getInlineStylesForNode",
             "Page.getLayoutMetrics", "Page.getFrameTree", "Page.getNavigationHistory",
             "Accessibility.getFullAXTree", "Accessibility.getPartialAXTree", "Accessibility.queryAXTree",
-            "DOMSnapshot.captureSnapshot", "Runtime.getProperties",
+            "DOMSnapshot.captureSnapshot",
         };
 
         public static CdpClass Classify(string method)

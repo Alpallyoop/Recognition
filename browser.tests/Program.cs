@@ -565,6 +565,9 @@ Console.WriteLine("=== Setup snapshot (executed C#) ===");
     // read passthrough classification; sensitive reads stay refused.
     Check(CdpMap.Classify("DOM.getDocument") == CdpClass.Passthrough && CdpMap.Classify("Accessibility.getFullAXTree") == CdpClass.Passthrough && CdpMap.Classify("Page.getLayoutMetrics") == CdpClass.Passthrough, "cdp map: structure reads are passthrough");
     Check(CdpMap.Classify("Network.getResponseBody") == CdpClass.Refused && CdpMap.Classify("Storage.getCookies") == CdpClass.Refused && CdpMap.Classify("Page.navigate") == CdpClass.Mapped, "cdp map: body/cookie/storage reads are NOT passthrough; mutations stay mapped");
+    // audit 2026-11-27: the JS-object-handle bridge (resolveNode -> getProperties) is refused, so a passthrough grant can't read a live
+    // input's .value without the per-call RunScript confirm that Runtime.evaluate (Mapped) requires.
+    Check(CdpMap.Classify("DOM.resolveNode") == CdpClass.Refused && CdpMap.Classify("Runtime.getProperties") == CdpClass.Refused && CdpMap.Classify("Runtime.evaluate") == CdpClass.Mapped, "cdp map: DOM-to-JS-object reads are refused; running script stays a per-call RunScript");
 
     // Target lifecycle events are emitted after discovery/attach so a session client can proceed.
     Check(CdpMap.EventsAfter("Target.setDiscoverTargets").Length == 1 && CdpMap.EventsAfter("Target.setDiscoverTargets")[0].Contains("Target.targetCreated"), "cdp map: discovering targets emits targetCreated");
