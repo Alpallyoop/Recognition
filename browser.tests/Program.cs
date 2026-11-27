@@ -611,6 +611,24 @@ Console.WriteLine("=== Setup snapshot (executed C#) ===");
     Check(MediaRules.ContentScript(new MediaSettings(false, 0, false, false, false, false, true, 5, false, 100)).Length > 0, "media: skip-button alone still injects the script");
 }
 
+// ---- tab-sleep tuning / battery saver, proposal 0013 Phase B2 -------------------------------------------------------------
+{
+    var sd = SleepSettings.Default;
+    using (var doc = System.Text.Json.JsonDocument.Parse("{" + SleepRules.SettingsJson(sd).TrimEnd(',') + "}"))
+        Check(SleepRules.Parse(doc.RootElement) == SleepRules.Normalize(sd), "sleep: default settings round-trip");
+    // default (immediate, no pin/audio exception beyond audible) matches today's behaviour: any background tab suspends at once
+    Check(SleepRules.ShouldSuspend(false, false, false, 0, sd) && !SleepRules.ShouldSuspend(true, false, false, 9999, sd), "sleep: immediate mode suspends a background tab at once, never the active one");
+    // exceptions keep tabs awake when enabled
+    var keep = new SleepSettings("immediate", 15, true, true);
+    Check(!SleepRules.ShouldSuspend(false, true, false, 999, keep) && !SleepRules.ShouldSuspend(false, false, true, 999, keep), "sleep: pinned and audible tabs stay awake when their exception is on");
+    Check(SleepRules.ShouldSuspend(false, true, false, 999, sd), "sleep: with the exception off, a pinned background tab still suspends");
+    // delay mode waits for the idle threshold; never mode never suspends
+    var delay = new SleepSettings("delay", 10, false, false);
+    Check(!SleepRules.ShouldSuspend(false, false, false, 300, delay) && SleepRules.ShouldSuspend(false, false, false, 600, delay), "sleep: delay mode suspends only after the idle threshold (10 min)");
+    Check(!SleepRules.ShouldSuspend(false, false, false, 1e9, new SleepSettings("never", 1, false, false)), "sleep: never mode keeps every tab awake");
+    Check(SleepRules.Normalize(new SleepSettings("delay", 9999, false, false)).DelayMinutes == 180 && SleepRules.Normalize(new SleepSettings("huh", 0, false, false)).Mode == "immediate", "sleep: delay is clamped and an unknown mode falls back to immediate");
+}
+
 // ---- network privacy: WebRTC policy / DoH / hardware acceleration, proposal 0013 Phase B3 ---------------------------------
 {
     var d = NetPrivacySettings.Default;

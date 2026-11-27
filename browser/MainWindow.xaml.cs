@@ -118,6 +118,7 @@ document.addEventListener('keydown',function(e){
             public bool Ready;
             public bool Private;
             public bool Pinned, Muted, Audible;   // tab menu: pinned tabs sit at the left; muted/audible show in the title
+            public DateTime LastActive = DateTime.UtcNow;   // when this tab was last the active (or split-partner) tab, for sleep tuning
             public Button CloseBtn = null!;
             public string? Group;            // tab group id (g1...) or null
             public string? PendingUrl;       // restored tab that has not loaded its page yet
@@ -567,12 +568,13 @@ document.addEventListener('keydown',function(e){
                 if (!t.Ready) continue;
                 try
                 {
-                    if (on) { SetMemoryLevel(t.Web.CoreWebView2, false); t.Web.CoreWebView2.Resume(); }
-                    else _ = SuspendTab(t);
+                    if (on) { t.LastActive = DateTime.UtcNow; SetMemoryLevel(t.Web.CoreWebView2, false); t.Web.CoreWebView2.Resume(); }
+                    else if (ShouldSleep(t)) _ = SuspendTab(t);   // tuning: immediate (default) suspends now; delay/never defer to SleepTick
                 }
                 catch { }
             }
             ApplySplitLayout(a, SplitPartner(a));
+            EnsureSleepTimer();
         }
         // Background tabs ask the engine to keep a low memory target (it trims caches and discards decoded images) on top of being
         // suspended. Set through reflection so an engine SDK without the property can never stop the browser from compiling or starting.
@@ -1791,6 +1793,7 @@ else{location.href='https://duckduckgo.com/?q='+encodeURIComponent(v);}});
             sb.Append(BlockedSitesHtml());
             sb.Append(MediaSettingsHtml());
             sb.Append(NetPrivacySettingsHtml());
+            sb.Append(SleepSettingsHtml());
 
             sb.Append("<h1 style='font-size:16px'>Site permissions &amp; policy</h1>");
             var curOrigin = (Active != null && !Active.IsInternal) ? TryHost(Active.CurrentUrl) : "";
@@ -2055,6 +2058,7 @@ else{location.href='https://duckduckgo.com/?q='+encodeURIComponent(v);}});
             else if (msg.StartsWith("block-") && (tab.Internal == "settings" || tab.Internal == "blocked")) HandleSiteBlockMessage(tab, msg);
             else if (msg.StartsWith("media-") && tab.Internal == "settings") HandleMediaMessage(tab, msg);
             else if (msg.StartsWith("netpriv-") && tab.Internal == "settings") HandleNetPrivacyMessage(tab, msg);
+            else if (msg.StartsWith("sleep-") && tab.Internal == "settings") HandleSleepMessage(tab, msg);
             else if (msg.StartsWith("exp-") && tab.Internal == "export") HandleExportMessage(msg);
             else if (msg.StartsWith("exit-") && tab.Internal == "vpn") HandleVpnMessage(msg);
             else if ((msg.StartsWith("home-set:") || msg.StartsWith("bg-")) && (tab.Internal == "settings" || tab.Internal == "customize")) HandleStartPageMessage(tab, msg);
