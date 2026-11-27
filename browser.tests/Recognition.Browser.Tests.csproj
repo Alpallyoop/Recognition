@@ -57,6 +57,7 @@
     <Compile Include="..\browser\AssistantProtocol.cs" Link="AssistantProtocol.cs" />
     <Compile Include="..\browser\SiteBlockRules.cs" Link="SiteBlockRules.cs" />
     <Compile Include="..\browser\MediaRules.cs" Link="MediaRules.cs" />
+    <Compile Include="..\browser\NetPrivacyRules.cs" Link="NetPrivacyRules.cs" />
     <Compile Include="..\browser\SoteriaDiscover.cs" Link="SoteriaDiscover.cs" />
     <Compile Include="..\browser\LaunchArgs.cs" Link="LaunchArgs.cs" />
     <Compile Include="..\browser\QrCode.cs" Link="QrCode.cs" />

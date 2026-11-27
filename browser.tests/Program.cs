@@ -611,6 +611,29 @@ Console.WriteLine("=== Setup snapshot (executed C#) ===");
     Check(MediaRules.ContentScript(new MediaSettings(false, 0, false, false, false, false, true, 5, false, 100)).Length > 0, "media: skip-button alone still injects the script");
 }
 
+// ---- network privacy: WebRTC policy / DoH / hardware acceleration, proposal 0013 Phase B3 ---------------------------------
+{
+    var d = NetPrivacySettings.Default;
+    using (var doc = System.Text.Json.JsonDocument.Parse("{" + NetPrivacyRules.SettingsJson(d).TrimEnd(',') + "}"))
+        Check(NetPrivacyRules.Parse(doc.RootElement) == NetPrivacyRules.Normalize(d) && NetPrivacyRules.ExtraArgs(d) == "", "netpriv: defaults round-trip and add no engine flags");
+
+    // WebRTC policy maps to the Chromium flag; an unknown value falls back to the safe engine default (no flag)
+    Check(NetPrivacyRules.ExtraArgs(new NetPrivacySettings("disable_udp", "off", "", true)).Contains("--force-webrtc-ip-handling-policy=disable_non_proxied_udp"), "netpriv: 'disable non-proxied UDP' maps to the WebRTC flag");
+    Check(NetPrivacyRules.ExtraArgs(new NetPrivacySettings("public_only", "off", "", true)).Contains("default_public_interface_only"), "netpriv: 'public interfaces only' maps through");
+    Check(NetPrivacyRules.ExtraArgs(new NetPrivacySettings("nonsense", "off", "", true)) == "", "netpriv: an unknown WebRTC policy adds no flag (engine default)");
+
+    // DoH secure needs a valid https template; a template that could break out of the quoted arg is rejected (no DoH, no broken args)
+    var secure = new NetPrivacySettings("default", "secure", "https://dns.example/dns-query{?dns}", true);
+    Check(NetPrivacyRules.DohEffective(secure) && NetPrivacyRules.ExtraArgs(secure).Contains("--dns-over-https-mode=secure") && NetPrivacyRules.ExtraArgs(secure).Contains("dns-query"), "netpriv: DoH secure with a valid template applies");
+    Check(!NetPrivacyRules.ValidTemplate("https://dns.example/x\" --disable-web-security") && !NetPrivacyRules.ValidTemplate("http://dns.example/q") && !NetPrivacyRules.ValidTemplate("https://nodot/q"), "netpriv: a template with a quote/space, plain http, or no host dot is rejected");
+    var badSecure = new NetPrivacySettings("default", "secure", "https://dns.example/x\" --disable-gpu-sandbox", true);
+    Check(!NetPrivacyRules.DohEffective(badSecure) && !NetPrivacyRules.ExtraArgs(badSecure).Contains("disable-gpu-sandbox") && !NetPrivacyRules.ExtraArgs(badSecure).Contains("dns-over-https"), "netpriv: an injection-style template neither applies DoH nor leaks into the args (no silent insecure fallback claimed)");
+    Check(NetPrivacyRules.DohEffective(new NetPrivacySettings("default", "auto", "", true)), "netpriv: DoH automatic applies without a template");
+
+    // hardware acceleration off adds --disable-gpu; on adds nothing
+    Check(NetPrivacyRules.ExtraArgs(new NetPrivacySettings("default", "off", "", false)).Trim() == "--disable-gpu" && !NetPrivacyRules.ExtraArgs(d).Contains("disable-gpu"), "netpriv: turning hardware acceleration off disables the GPU; on leaves it");
+}
+
 // ---- native-messaging framing (proposal 0012, Phase 4) --------------------------------------------------------------------
 {
     using var ms = new System.IO.MemoryStream();

@@ -388,12 +388,14 @@ document.addEventListener('keydown',function(e){
                 bool reachable = h != null && await ProbeAsync(h, pt) >= 0;
                 if (reachable)
                 {
-                    o.AdditionalBrowserArguments = "--proxy-server=\"" + proxy + "\"";
+                    o.AdditionalBrowserArguments = ("--proxy-server=\"" + proxy + "\"" + NetPrivacyRules.ExtraArgs(_netPriv)).Trim();
                     _privateVpnOn = true; _privateVpnRegion = region ?? "";
                     return o;
                 }
             }
             _privateVpnOn = false; _privateVpnRegion = "";
+            var ex = NetPrivacyRules.ExtraArgs(_netPriv).Trim();   // apply WebRTC/DoH/GPU privacy flags even with no proxy
+            if (ex.Length > 0) o.AdditionalBrowserArguments = ex;
             return o;
         }
 
@@ -1133,8 +1135,9 @@ document.addEventListener('keydown',function(e){
             // Only route through the proxy if it is reachable this session. A dead/placeholder
             // exit would make the engine fail-closed (no page loads at all), so we fall back to
             // a direct connection and surface a warning in the toolbar instead of breaking.
-            if (_netMode == "proxy" && !string.IsNullOrWhiteSpace(_netProxy) && !_netProxyDown)
-                o.AdditionalBrowserArguments = "--proxy-server=\"" + _netProxy + "\"";
+            var proxyArg = (_netMode == "proxy" && !string.IsNullOrWhiteSpace(_netProxy) && !_netProxyDown) ? "--proxy-server=\"" + _netProxy + "\"" : "";
+            var args = (proxyArg + NetPrivacyRules.ExtraArgs(_netPriv)).Trim();   // WebRTC policy / DoH / GPU flags, from a validated allowlist
+            if (args.Length > 0) o.AdditionalBrowserArguments = args;
             return o;
         }
         // VPN is genuinely carrying traffic only when configured proxy mode AND the exit is reachable.
@@ -1787,6 +1790,7 @@ else{location.href='https://duckduckgo.com/?q='+encodeURIComponent(v);}});
             sb.Append("<div class='muted' style='margin:2px 0 10px'>How links open (new tab on click, scripted pop-ups blocked, link schemes) is under <a class='t' href='recognition:shield'>Shield</a>; making Recognition your default browser is under Web engine above.</div>");
             sb.Append(BlockedSitesHtml());
             sb.Append(MediaSettingsHtml());
+            sb.Append(NetPrivacySettingsHtml());
 
             sb.Append("<h1 style='font-size:16px'>Site permissions &amp; policy</h1>");
             var curOrigin = (Active != null && !Active.IsInternal) ? TryHost(Active.CurrentUrl) : "";
@@ -2050,6 +2054,7 @@ else{location.href='https://duckduckgo.com/?q='+encodeURIComponent(v);}});
             else if (msg.StartsWith("asst-") && tab.Internal == "assistant") HandleAssistantMessage(tab, msg);
             else if (msg.StartsWith("block-") && (tab.Internal == "settings" || tab.Internal == "blocked")) HandleSiteBlockMessage(tab, msg);
             else if (msg.StartsWith("media-") && tab.Internal == "settings") HandleMediaMessage(tab, msg);
+            else if (msg.StartsWith("netpriv-") && tab.Internal == "settings") HandleNetPrivacyMessage(tab, msg);
             else if (msg.StartsWith("exp-") && tab.Internal == "export") HandleExportMessage(msg);
             else if (msg.StartsWith("exit-") && tab.Internal == "vpn") HandleVpnMessage(msg);
             else if ((msg.StartsWith("home-set:") || msg.StartsWith("bg-")) && (tab.Internal == "settings" || tab.Internal == "customize")) HandleStartPageMessage(tab, msg);
